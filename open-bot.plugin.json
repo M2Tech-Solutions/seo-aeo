@@ -1,0 +1,110 @@
+{
+  "$schema": "/home/agent/.config/opencode/skills/plugin/open-bot.plugin.schema.json",
+  "id": "seo-aeo",
+  "name": "SEO & AEO",
+  "version": "beta-1",
+  "description": "SEO + AI-answer (AEO) analysis for any domain via the treg catalog: keyword and backlink pulls, AI-crawler access audit, ChatGPT/Gemini/Perplexity answer runs, a French HTML playbook report, and a weekly watch cron.",
+  "author": "M2Tech-Solutions",
+  "repo": "M2Tech-Solutions/seo-aeo",
+  "category": "utilities",
+  "tags": ["seo", "aeo", "marketing", "research"],
+  "compatibility": {
+    "minApiVersion": "1.1.0"
+  },
+  "permissions": {
+    "vaultCreate": ["treg_token"]
+  },
+  "configs": [
+    {
+      "key": "budget_cap_usd",
+      "label": "Budget max par analyse (USD)",
+      "type": "number",
+      "def": "8",
+      "min": 1,
+      "max": 50
+    },
+    {
+      "key": "location_code",
+      "label": "Code de pays DataForSEO (2840 = États-Unis)",
+      "type": "number",
+      "def": "2840"
+    },
+    {
+      "key": "language_code",
+      "label": "Code de langue des données (en, fr…)",
+      "type": "string",
+      "def": "en"
+    },
+    {
+      "key": "report_lang",
+      "label": "Langue du rapport HTML",
+      "type": "enum",
+      "def": "fr",
+      "options": ["fr", "en"]
+    },
+    {
+      "key": "prompt_lang",
+      "label": "Langue des questions posées aux IA",
+      "type": "enum",
+      "def": "fr",
+      "options": ["fr", "en"]
+    },
+    {
+      "key": "ai_tools",
+      "label": "Outils IA interrogés (chatgpt,gemini,ai_mode,perplexity)",
+      "type": "string",
+      "def": "chatgpt,gemini,perplexity"
+    },
+    {
+      "key": "prompt_count",
+      "label": "Nombre de questions par analyse (4 à 12)",
+      "type": "number",
+      "def": "10",
+      "min": 4,
+      "max": 12
+    },
+    {
+      "key": "runs_per_prompt",
+      "label": "Passages par question et par IA",
+      "type": "number",
+      "def": "2",
+      "min": 1,
+      "max": 3
+    },
+    {
+      "key": "watch_domains",
+      "label": "Domaines suivis chaque semaine (séparés par des virgules)",
+      "type": "string",
+      "def": ""
+    },
+    {
+      "key": "treg_org",
+      "label": "Équipe treg (slug, seulement avec un jeton personnel)",
+      "type": "string",
+      "def": ""
+    }
+  ],
+  "skills": [
+    {
+      "name": "seo-aeo",
+      "description": "Load when the user asks about SEO, AEO, AI-answer visibility, keyword/backlink research, competitor search teardown, or a search playbook for a website — the seo-aeo plugin procedure.",
+      "body": "# seo-aeo — procedure\n\nAnalyze a domain's SEO (Google keywords, backlinks) and AEO (ChatGPT/Gemini/Perplexity answers) via treg; deliver a French HTML playbook.\n\n## Setup gate (run first, local-only)\n\n`ob-plugin-seo-aeo-cli status` — prints settings, data dirs, `token: set|missing`.\n- If `token: missing` or the command errors: read `ob-plugin guide seo-aeo`, offer the walkthrough (vault slug `treg_token` under Plugins → seo-aeo → Vault keys; never ask for the token in chat). Stop after offering.\n- If `watch_domains` is empty and the user wants weekly monitoring: suggest comma-separated domains, set with `ob-plugin settings seo-aeo watch_domains=\"a.com,b.com\"`.\n\n## Commands (one JSON line each; big data lands in files)\n\n- `ob-plugin-seo-aeo-cli audit <domain>` — free: AI-crawler robots rules, llms.txt, sitemap families, no-JS text. No treg spend.\n- `ob-plugin-seo-aeo-cli keywords <domain> [--rival domain]… [--brand NAME]` — ranked keywords + groups + gap vs rivals. ~$0.02–0.60.\n- `ob-plugin-seo-aeo-cli backlinks <domain>` — linking sites summary + top list. ~$0.20.\n- `ob-plugin-seo-aeo-cli answers <domain> (--topic \"<category>\" [--rival d]… | --questions FILE) [--runs N] [--tools list]` — buyer questions to AI tools, mention/recommendation/citation stats. ~$0.5–2.\n- Questions sent to the AI tools leave the desktop (treg.to and its providers). With `--questions`, confirm with the user that the file really holds buyer questions before running.\n- `ob-plugin-seo-aeo-cli report <domain>` — builds the HTML playbook from the latest runs; JSON returns the file path. Link it in chat.\n- `ob-plugin-seo-aeo-cli watch [--domain d] [--notify]` — weekly diff vs previous run (audit + answers + top keywords). The cron job runs this; run manually to preview.\n\n## Cost etiquette\n\n- The tool enforces the per-run cap (`budget_cap_usd`) and prints `cost_usd` in every JSON line. Report the cost to the user in one line.\n- `audit` is free — run it before paid pulls when the user only wants a quick check.\n- Never retry a failed call yourself; the tool handles fallbacks and idempotency keys.\n\n## Reading results\n\n- Each run dir has `summary.json` (aggregates) + raw files; `latest.json` maps kind → latest run.\n- Present findings in the user's language, plain words: « visites estimées », « rang Google », « sites qui citent ». Label estimates as estimates.\n- The report has four tabs: SEO, AEO, Accès IA, Plan d'action. The playbook moves are rule-based; name the finding each move fixes.\n- A run needs: `keywords` + `audit` (cheap), `answers` for AEO, `backlinks` optional. Then `report`.\n\n## Cron\n\n`seo-aeo-weekly` (Monday 13:00 UTC) runs `watch --notify` across `watch_domains`; it wakes the agent only on notable changes — summarize the `changes[]` lines in the user's language and propose actions. Do not re-run paid pulls in that turn without asking.\n"
+    }
+  ],
+  "cron": [
+    {
+      "name": "seo-aeo-weekly",
+      "cronExpr": "0 13 * * 1",
+      "run": "auto",
+      "message": "Suivi hebdomadaire seo-aeo : résume en français les changements notables listés par le script (mentions IA, sources citées, accès des robots, mots-clés) et propose les actions prioritaires. Ne relance pas d'appels payants sans demander.",
+      "script": "# Silent guard: wake the agent only on notable changes.\nOUT=$(ob-plugin-seo-aeo-cli watch --notify --all-domains </dev/null 2>/dev/null) || { echo \"seo-aeo watch a échoué : $OUT\"; exit 1; }\nCHANGED=$(printf '%s' \"$OUT\" | grep -c 'CHANGEMENT' || true)\n[ \"$CHANGED\" -gt 0 ] || exit 0\nprintf '[cron-agent]\\n%s\\n' \"$OUT\"\n"
+    }
+  ],
+  "files": [
+    {
+      "name": "cli",
+      "source": "seo-aeo.ts",
+      "exec": true
+    }
+  ]
+}

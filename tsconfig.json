@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleDetection": "force",
+    "allowImportingTsExtensions": true,
+    "lib": ["ESNext", "DOM"],
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "typeRoots": ["/opt/open-bot/ts/node_modules/@types"],
+    "paths": {
+      "@open-bot/plugin-server": ["/opt/open-bot/node_modules/@open-bot/plugin-server"]
+    }
+  },
+  "include": ["*.ts"]
+}
